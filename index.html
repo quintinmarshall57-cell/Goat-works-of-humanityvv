@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>GOAT WORK OF HUMANITY</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#fff;color:#111}
+header{text-align:center;padding:20px;border-bottom:1px solid #eee}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;max-width:1200px;margin:30px auto;padding:0 20px}
+.product{border:1px solid #eee;padding:10px}
+.product img{width:100%;height:260px;object-fit:cover;cursor:pointer}
+.controls{text-align:center;font-size:12px}
+.controls span{cursor:pointer;margin:0 5px}
+.price{font-weight:bold}
+select{width:100%;padding:8px;margin-top:8px}
+.btn{margin-top:8px;padding:8px 14px;border:1px solid #111;background:none;cursor:pointer;width:100%}
+.btn:hover{background:#111;color:#fff}
+footer{text-align:center;padding:25px;border-top:1px solid #eee;font-size:11px}
+
+#cartBtn{position:fixed;top:15px;right:15px;border:1px solid #111;padding:8px;cursor:pointer}
+#cart,#adminLogin,#adminPanel,#checkout,#viewer{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8)}
+.box{background:#fff;max-width:480px;margin:60px auto;padding:20px}
+input{width:100%;padding:10px;margin-bottom:10px}
+.small{font-size:12px;color:#555}
+
+#viewer img{width:100%;max-height:70vh;object-fit:contain}
+.viewer-controls{text-align:center;color:#fff;font-size:22px}
+.viewer-controls span{cursor:pointer;margin:0 15px}
+
+
+#refreshBtn{
+ position:fixed;
+ left:15px;
+ bottom:50%;
+ transform:translateY(50%);
+ width:70px;
+ cursor:pointer;
+ z-index:9999;
+ transition:transform 0.6s ease;
+}
+#refreshBtn:hover{
+ transform:translateY(50%) rotate(360deg);
+}
+
+
+</style>
+
+<style>
+/* ADMIN CLICK FIX */
+#adminPanel, #adminLogin {
+  pointer-events: auto !important;
+  z-index: 9999 !important;
+  position: relative;
+}
+
+body {
+  pointer-events: auto !important;
+}
+</style>
+
+</head>
+
+<body>
+
+<header>
+<h1>GOAT WORK OF HUMANITY</h1>
+<p>Built different. Worn with purpose.</p>
+<a href="https://instagram.com/ballin4real_" target="_blank">@ballin4real_</a>
+</header>
+
+<div id="cartBtn" onclick="openCart()">Cart (<span id="cartCount">0</span>)</div>
+<div class="grid" id="grid"></div>
+
+<footer>
+© 2025 GOAT WORK OF HUMANITY · <span style="cursor:pointer;color:#aaa" onclick="openLogin()">admin</span>
+</footer>
+
+<!-- IMAGE VIEWER -->
+<div id="viewer">
+<div class="box">
+<img id="viewerImg">
+<div class="viewer-controls">
+<span onclick="prevImg()">‹</span>
+<span onclick="nextImg()">›</span>
+</div>
+<button class="btn" onclick="closeViewer()">Close</button>
+</div>
+</div>
+
+<!-- CART -->
+<div id="cart">
+<div class="box">
+<h3>Your Cart</h3>
+<div id="cartItems"></div>
+<button class="btn" onclick="checkout()">Checkout</button>
+<button class="btn" onclick="closeCart()">Close</button>
+</div>
+</div>
+
+<!-- CHECKOUT -->
+<div id="checkout">
+<div class="box">
+<h3>Checkout</h3>
+<form action="https://formsubmit.co/marshallquintin26@gmail.com" method="POST">
+<input type="hidden" name="_captcha" value="false">
+<input type="hidden" id="orderDetails" name="Order">
+<input type="text" name="Name" placeholder="Full Name" required>
+<input type="text" name="Address" placeholder="Shipping Address" required>
+<button class="btn" type="submit" onclick="pay()">Pay with Cash App</button>
+</form>
+</div>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div id="adminLogin">
+<div class="box">
+<h3>Admin Login</h3>
+<input id="adminEmail" placeholder="Email">
+<input id="adminPass" type="password" placeholder="Password">
+<button class="btn" onclick="login()">Login</button>
+</div>
+</div>
+
+<!-- ADMIN -->
+<div id="adminPanel">
+<div class="box">
+<h3>ADMIN PANEL</h3>
+<input id="pn" placeholder="Product name">
+<input id="pp" placeholder="Price">
+<label class="small">Sizes (comma separated or ALL)</label>
+<input id="ps" placeholder="S,M,L,XL or ALL">
+<label class="small">Upload product photos</label>
+<input type="file" id="photoInput" accept="image/*" multiple>
+<button class="btn" onclick="saveProduct()">Save / Update Product</button>
+<button class="btn" onclick="clearForm()">Clear</button>
+<hr>
+<div id="adminList"></div>
+<button class="btn" onclick="logout()">Logout</button>
+</div>
+</div>
+
+<script>
+const ADMIN_EMAIL="marshallquintin26@gmail.com";
+const ADMIN_PASS="11.Money";
+
+let products=JSON.parse(localStorage.getItem('products'))||[];
+let cart=[];
+let tempImages=[],editIndex=null;
+let viewIndex=0,viewProduct=null;
+
+function save(){localStorage.setItem('products',JSON.stringify(products))}
+
+function render(){
+grid.innerHTML='';
+products.forEach((p,i)=>{
+const d=document.createElement('div');
+d.className='product';
+const dots=p.images.length>1?p.images.map((_,x)=>`<span onclick="slide(${i},${x})">●</span>`).join(''):'';
+const sizeOptions=p.sizes.includes('ALL')?'<option>All Sizes</option>':p.sizes.map(s=>`<option>${s}</option>`).join('');
+d.innerHTML=`
+<img src="${p.images[0]}" onclick="openViewer(${i})">
+<div class="controls">${dots}</div>
+<h3>${p.name}</h3>
+<div class="price">$${p.price}</div>
+<select id="size${i}">${sizeOptions}</select>
+<button class="btn" onclick="addCart(${i})">Add to Cart</button>`;
+grid.appendChild(d);
+});
+renderAdmin();
+}
+render();
+
+function renderAdmin(){
+adminList.innerHTML='';
+products.forEach((p,i)=>{
+adminList.innerHTML+=`<b>${p.name}</b> ($${p.price})<br>
+<button class="btn" onclick="editProduct(${i})">Edit</button>
+<button class="btn" onclick="deleteProduct(${i})">Delete</button><hr>`;
+});
+}
+
+photoInput.onchange=()=>{
+tempImages=[];
+[...photoInput.files].forEach(f=>{
+const r=new FileReader();
+r.onload=e=>tempImages.push(e.target.result);
+r.readAsDataURL(f);
+});
+};
+
+function saveProduct(){
+ if(!pn.value||!pp.value){
+   alert('Product name and price required');
+   return;
+ }
+
+ let sizes;
+ if(!ps.value || ps.value.trim()===''){
+   sizes=['ALL'];
+ } else {
+   sizes = ps.value.toUpperCase()==='ALL'
+     ? ['ALL']
+     : ps.value.split(',').map(s=>s.trim());
+ }
+
+ function finishSave(){
+   const data={name:pn.value,price:pp.value,images:tempImages,sizes};
+   if(editIndex!==null){
+     products[editIndex]=data;
+     editIndex=null;
+   } else {
+     products.push(data);
+   }
+   save();render();clearForm();
+ }
+
+ if(!pn.value||!pp.value){
+   alert('Product name and price required');
+   return;
+ }
+
+ // Sizes default
+ let sizes;
+ if(!ps.value || ps.value.trim()===''){
+   sizes=['ALL'];
+ } else {
+   sizes = ps.value.toUpperCase()==='ALL'
+     ? ['ALL']
+     : ps.value.split(',').map(s=>s.trim());
+ }
+
+ // If editing and no new images uploaded, keep old ones
+ if(editIndex!==null && tempImages.length===0){
+   tempImages = products[editIndex].images;
+ }
+
+ // If files selected but not yet read, read them now
+ if(tempImages.length < 1 && pi.files && pi.files.length > 0){
+   tempImages = [];
+   Array.from(pi.files).forEach(file=>{
+     const r = new FileReader();
+     r.onload = e => {
+       tempImages.push(e.target.result);
+       if(tempImages.length === pi.files.length){
+         finishSave();
+       }
+     };
+     r.readAsDataURL(file);
+   });
+   return;
+ }
+
+ if(tempImages.length < 1){
+   alert('Upload at least 1 photo');
+   return;
+ }
+
+ finishSave();
+
+ const data={name:pn.value,price:pp.value,images:tempImages,sizes};
+
+ if(editIndex!==null){
+   products[editIndex]=data;
+   editIndex=null;
+ } else {
+   products.push(data);
+ }
+
+ 
+
+function editProduct(i){
+const p=products[i];
+pn.value=p.name;pp.value=p.price;ps.value=p.sizes.join(',');
+tempImages=p.images;editIndex=i;
+}
+
+function deleteProduct(i){if(confirm('Delete product?')){products.splice(i,1);save();render();}}
+
+function clearForm(){pn.value=pp.value=ps.value='';photoInput.value='';tempImages=[];editIndex=null}
+
+function slide(i,x){document.querySelectorAll('.product img')[i].src=products[i].images[x]}
+
+function openViewer(i){viewProduct=products[i];viewIndex=0;viewerImg.src=viewProduct.images[0];viewer.style.display='block'}
+function nextImg(){viewIndex=(viewIndex+1)%viewProduct.images.length;viewerImg.src=viewProduct.images[viewIndex]}
+function prevImg(){viewIndex=(viewIndex-1+viewProduct.images.length)%viewProduct.images.length;viewerImg.src=viewProduct.images[viewIndex]}
+function closeViewer(){viewer.style.display='none'}
+
+function addCart(i){
+const size=document.getElementById('size'+i).value;
+cart.push({...products[i],size});
+cartCount.innerText=cart.length;
+}
+
+function openCart(){cart.style.display='block';cartItems.innerHTML=cart.map(p=>`${p.name} (${p.size}) - $${p.price}`).join('<br>')}
+function closeCart(){cart.style.display='none'}
+function checkout(){
+orderDetails.value=cart.map(p=>`${p.name} ${p.size} $${p.price}`).join(', ');
+cart.style.display='none';checkout.style.display='block';
+}
+function pay(){window.location.href='https://cash.app/$givememoneyeveryday'}
+
+function openLogin(){adminLogin.style.display='block'}
+function login(){if(adminEmail.value===ADMIN_EMAIL&&adminPass.value===ADMIN_PASS){adminLogin.style.display='none';adminPanel.style.display='block'}else alert('Wrong login')}
+function logout(){adminPanel.style.display='none'}
+</script>
+
+
+<img src="refresh.png" id="refreshBtn" onclick="location.reload()" title="Refresh page">
+
+</body>
+</html>
